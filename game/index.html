@@ -111,6 +111,13 @@ h2{font-size:18px;font-weight:400;margin:0;color:var(--lava)}
 #updbar[hidden]{display:none}#updbar .ub{display:flex;gap:8px;justify-content:center;margin-top:8px}
 #updbar a,#updbar button{font:inherit;font-size:11px;padding:7px 12px;border-radius:8px;border:2px solid #7bd88f;cursor:pointer;text-decoration:none}
 #updbar a{background:#7bd88f;color:#061416}#updbar button{background:transparent;color:#cfe8d5}
+.cta.gold{background:#ffd23f;box-shadow:0 5px 0 #a07a12}.cta.gold:active{box-shadow:0 2px 0 #a07a12}
+.lbrow{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:8px;padding:9px 10px;background:#0f2f2c;border:2px solid var(--bez);border-radius:10px;font-size:11px}
+.lbrow.me{border-color:#ffd23f;background:#1d3324}.lbrow .rk{color:var(--lava)}.lbrow.r1 .rk{color:#ffd23f}.lbrow.r2 .rk{color:#d8e2ea}.lbrow.r3 .rk{color:#e59a5b}
+.lbrow .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lbrow small{display:block;font-size:8px;color:#9fc3bd;margin-top:5px}.lbrow b{font-weight:400;color:#ffd23f}
+.lbmsg{font-size:10px;line-height:2;color:#d9ceb4;padding:24px 8px;text-align:center}
+.nameb{background:none;border:0;color:#9fc3bd;font:inherit;font-size:10px;text-decoration:underline;cursor:pointer;padding:6px}
+#nmIn{font:16px 'Press Start 2P',ui-monospace,monospace;width:13ch;max-width:100%;text-align:center;padding:12px 6px;background:#0f2f2c;color:var(--bone);border:2px solid var(--bez);border-radius:10px;user-select:text;-webkit-user-select:text}
 </style></head>
 <body>
 <div id="tap" hidden role="button" tabindex="0" aria-label="Tap to start"><h1>DINO<br>STRIKE</h1><img id="tapdino" alt="" width="64" height="60"><p>TAP TO START</p></div>
@@ -137,6 +144,7 @@ h2{font-size:18px;font-weight:400;margin:0;color:var(--lava)}
         <button class="cta blue" id="bjoin">JOIN</button>
         <button class="cta alt" id="shop1">SHOP</button>
         <button class="cta alt" id="bach">ACHIEVEMENTS</button>
+        <button class="cta gold wide" id="blb">LEADERBOARD</button>
       </div>
       <button class="gfx" id="gfx1" aria-label="Graphics quality">GRAPHICS: HIGH</button>
       <p class="tip">Use the slider to run. Grab eggs for power-ups and coins for the shop. Up to 4 players.</p>
@@ -190,6 +198,20 @@ h2{font-size:18px;font-weight:400;margin:0;color:var(--lava)}
       <div class="list" id="achList"></div>
       <button class="cta" id="achBack">BACK</button>
     </div>
+    <div class="ov" id="ovLb" hidden>
+      <h2>LEADERBOARD</h2>
+      <div class="seg" id="lbTabs"></div>
+      <div class="list" id="lbList"></div>
+      <button class="nameb" id="lbName"></button>
+      <button class="cta" id="lbBack">BACK</button>
+    </div>
+    <div class="ov" id="ovName" hidden>
+      <h2>YOUR NAME</h2>
+      <p class="tip">Shown next to your scores on the online leaderboard. 2 to 12 letters or numbers.</p>
+      <input id="nmIn" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Your name">
+      <p class="tip" id="nmErr"></p>
+      <div class="menu"><button class="cta alt" id="nmCancel">CANCEL</button><button class="cta" id="nmOk">SAVE</button></div>
+    </div>
     <div class="ov" id="ovMap" hidden>
       <div class="maphead"><button class="cta alt" id="mapBack">BACK</button><h2>ADVENTURE</h2><span class="wallet"><img id="mcoin" alt="" width="18" height="18"><span id="mapCoins">0</span></span></div>
       <div id="mapScroll"><div id="mapInner"></div></div>
@@ -213,11 +235,13 @@ h2{font-size:18px;font-weight:400;margin:0;color:var(--lava)}
       <div class="big" id="final">0</div>
       <p class="tip" id="newhi"></p>
       <div class="stats" id="ostats"></div>
+      <p class="tip" id="lbRank" hidden></p>
       <p class="tip" id="owait" hidden>Waiting for the host to play again...</p>
       <div class="menu">
         <button class="cta wide" id="again">PLAY AGAIN</button>
         <button class="cta alt" id="shop2">SHOP</button>
         <button class="cta alt" id="menu">MAIN MENU</button>
+        <button class="cta gold wide" id="lb2">LEADERBOARD</button>
       </div>
     </div>
   </div>
@@ -847,7 +871,7 @@ function loop(ts){
 }
 
 /* ---------- screens ---------- */
-const OVS=['ovMap','ovAdv','ovAch','ovDiff','ovTitle','ovPause','ovOver','ovShop','ovHost','ovJoin','ovMsg'];
+const OVS=['ovLb','ovName','ovMap','ovAdv','ovAch','ovDiff','ovTitle','ovPause','ovOver','ovShop','ovHost','ovJoin','ovMsg'];
 const ov=id=>OVS.forEach(o=>$(o).hidden=o!==id);
 function resetWorld(){rescues=[];S.lanes=[];shots=[];eshots=[];parts=[];items=[];pops=[];coins=[];enemies=[];fxq=[];$('banner').hidden=true}
 function startGame(ls){
@@ -877,6 +901,8 @@ function showOver(){if(S.adv){advEnd(false);return}
  persist();$('final').textContent=S.score;
  $('newhi').textContent=D().name+'\n'+(S.score>0&&S.score>=S.hi?'NEW HIGH SCORE!':'High score '+S.hi)+'\n+'+S.runCoins+' coins';
  const g=S.net==='guest';$('again').hidden=g;$('owait').hidden=!g;ov('ovOver');
+ lbLastPost=null;if(lbOn()&&S.score>0){save.lb.q.push({score:S.score|0,difficulty:S.diff,stage:Math.max(1,S.stage|0),players:Math.max(1,Math.min(4,PL.length))});save.lb.q=save.lb.q.slice(-5);persist()}
+ lbAfterGame();
 }
 function showBest(){renderCast();const t=DK.map(k=>[k,hiOf(k)]).filter(a=>a[1]).map(([k,v])=>DIFFS[k].name[0]+' '+v).join('   ');$('best').textContent=t?'Best  '+t:''}
 function toTitle(){if(S.diffArc){S.diff=S.diffArc;S.diffArc=null}S.adv=null;S.mode='title';S.paused=false;S.lobby=false;PL=[];resetWorld();setPz(false);ov('ovTitle');showBest()}
@@ -1109,6 +1135,47 @@ function updBar(){const b=document.getElementById('updbar');b.hidden=!(dsNew&&Da
 setTimeout(checkUpdate,3000);setInterval(checkUpdate,180000);let dsLast=0;const dsWake=()=>{if(document.visibilityState==='visible'&&Date.now()-dsLast>20000){dsLast=Date.now();checkUpdate()}};document.addEventListener('visibilitychange',dsWake);addEventListener('focus',dsWake);addEventListener('pageshow',dsWake);setInterval(updBar,1500);
 document.getElementById('updlater').addEventListener('click',()=>{dsLater=Date.now()+600000;updBar()});
 document.getElementById('updgo').addEventListener('click',()=>{try{persist()}catch(e){};setTimeout(()=>location.reload(),900)});
+
+// ---------------- online leaderboard (Supabase) ----------------
+const LB_URL='https://ejkxsguxsumvrargmeiy.supabase.co',LB_KEY='sb_publishable_5oFQZTezdk3D0rpiDOImlw_4lHUqTbr';
+const lbOn=()=>!!(LB_URL&&LB_KEY);
+if(!save.lb||typeof save.lb!=='object')save.lb={};save.lb.name=typeof save.lb.name==='string'?save.lb.name:'';if(!Array.isArray(save.lb.q))save.lb.q=[];
+const lbH=x=>Object.assign({apikey:LB_KEY,'Content-Type':'application/json'},/^eyJ/.test(LB_KEY)?{Authorization:'Bearer '+LB_KEY}:{},x||{});
+const LB_BAD=/(fuck|shit|bitch|cunt|nigg|fag|dick|cock|puss|slut|whore|rape|nazi|hitler|porn|sex|anal|penis|vagina|cum)/i;
+const lbClean=n=>String(n||'').replace(/[^A-Za-z0-9 _\-]/g,'').replace(/\s+/g,' ').trim().slice(0,12).toUpperCase();
+const lbNameOk=n=>n.length>=2&&!LB_BAD.test(n.replace(/[\s_\-]/g,'').replace(/0/g,'o').replace(/1/g,'i').replace(/3/g,'e').replace(/4/g,'a').replace(/5/g,'s'));
+const lbEsc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let lbDiff=S.diff,lbBackTo='ovTitle',nmBack='ovTitle',lbLastPost=null;
+async function lbTop(diff){const r=await fetch(LB_URL+'/rest/v1/scores?select=id,name,score,stage,players&difficulty=eq.'+diff+'&order=score.desc,created_at.asc&limit=150',{headers:lbH(),cache:'no-store'});if(!r.ok)throw new Error('lb '+r.status);
+ const seen=new Set(),out=[];for(const e of await r.json()){if(seen.has(e.name))continue;seen.add(e.name);out.push(e);if(out.length>=25)break}return out}
+async function lbFlush(){if(!lbOn()||!save.lb.name||lbFlush.busy||!save.lb.q.length)return null;lbFlush.busy=1;let last=null;
+ try{while(save.lb.q.length){const q=save.lb.q[0];const r=await fetch(LB_URL+'/rest/v1/scores',{method:'POST',headers:lbH({Prefer:'return=minimal'}),body:JSON.stringify({name:save.lb.name,score:q.score,difficulty:q.difficulty,stage:q.stage,players:q.players})});
+  if(!r.ok&&r.status<500){save.lb.q.shift();persist();continue}if(!r.ok)throw new Error('post '+r.status);save.lb.q.shift();persist();last=q}}catch(e){}
+ lbFlush.busy=0;return last}
+function lbAfterGame(){const el=$('lbRank');if(!lbOn()){el.hidden=true;return}el.hidden=false;
+ if(!save.lb.name){el.textContent='Add your name to post this score online';$('lb2').textContent='POST MY SCORE';return}
+ $('lb2').textContent='LEADERBOARD';el.textContent='Posting your score...';
+ lbFlush().then(q=>{if(!q){el.textContent=save.lb.q.length?'Offline. Your score will post next time.':'';return}lbLastPost=q;
+  return lbTop(q.difficulty).then(list=>{const i=list.findIndex(e=>e.name===save.lb.name&&e.score===q.score);el.textContent=i>=0?'#'+(i+1)+' on the '+DIFFS[q.difficulty].name.toUpperCase()+' leaderboard!':'Score posted to the leaderboard'})}).catch(()=>{el.textContent='Score posted to the leaderboard'})}
+function lbTabs(){$('lbTabs').innerHTML=DK.map(k=>`<button data-k="${k}" class="${k===lbDiff?'on':''}" style="${k===lbDiff?'background:var(--lava)':''}">${DIFFS[k].name.toUpperCase()}</button>`).join('');
+ $('lbTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{lbDiff=b.dataset.k;lbRender()})}
+function lbRender(){lbTabs();$('lbName').textContent=save.lb.name?'NAME: '+save.lb.name+'  (CHANGE)':'SET YOUR NAME';const L=$('lbList');
+ if(!lbOn()){L.innerHTML='<div class="lbmsg">The online leaderboard is coming soon!</div>';return}
+ L.innerHTML='<div class="lbmsg">Loading...</div>';const want=lbDiff;
+ lbFlush().finally(()=>lbTop(want).then(list=>{if(want!==lbDiff)return;
+  L.innerHTML=list.length?list.map((e,i)=>`<div class="lbrow r${i+1}${e.name===save.lb.name?' me':''}"><span class="rk">#${i+1}</span><span class="nm">${lbEsc(e.name)}<small>STAGE ${e.stage|0}${e.players>1?' · '+e.players+'P CO-OP':''}</small></span><b>${e.score|0}</b></div>`).join(''):'<div class="lbmsg">No scores yet. Be the first!</div>';L.scrollTop=0})
+  .catch(()=>{if(want===lbDiff)L.innerHTML='<div class="lbmsg">Couldn\'t reach the leaderboard.\nCheck your connection and try again.</div>'}))}
+function openLb(diff,back){lbDiff=DIFFS[diff]?diff:S.diff;lbBackTo=back||'ovTitle';ov('ovLb');lbRender()}
+function openName(back){nmBack=back;$('nmIn').value=save.lb.name;$('nmErr').textContent='';ov('ovName');setTimeout(()=>{try{$('nmIn').focus()}catch(e){}},50)}
+function nameSave(){const n=lbClean($('nmIn').value);if(!lbNameOk(n)){$('nmErr').textContent=n.length<2?'Use at least 2 letters or numbers':'Please pick a different name';return}
+ save.lb.name=n;persist();if(nmBack==='ovOver'){ov('ovOver');lbAfterGame()}else if(nmBack==='ovLb'){ov('ovLb');lbRender()}else ov(nmBack)}
+$('blb').onclick=()=>openLb(S.diff,'ovTitle');
+$('lb2').onclick=()=>{if(lbOn()&&!save.lb.name&&save.lb.q.length)openName('ovOver');else openLb(lbLastPost?lbLastPost.difficulty:S.diff,'ovOver')};
+$('lbBack').onclick=()=>{ov(lbBackTo);if(lbBackTo==='ovTitle')showBest()};
+$('lbName').onclick=()=>openName('ovLb');
+$('nmOk').onclick=nameSave;$('nmCancel').onclick=()=>{ov(nmBack);if(nmBack==='ovLb')lbRender()};
+$('nmIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();nameSave()}});
+setTimeout(()=>{lbFlush()},5000);
 showBest();requestAnimationFrame(loop);
 }
 
