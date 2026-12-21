@@ -1099,11 +1099,14 @@ const DS_BUILD='__DS_BUILD__',DS_TARGET='tacomanmicah/dino-strike';
 let dsNew=0,dsLater=0;
 function checkUpdate(){
   if(!/^\d+$/.test(DS_BUILD))return;
+  const got=v=>{v=parseInt(v,10);if(v>+DS_BUILD){dsNew=v;updBar()}return v};
+  const fromGitHub=()=>fetch('https://api.github.com/repos/tacomanstudios0/dino-strike/actions/workflows/itch.yml/runs?status=success&per_page=1',{cache:'no-store'})
+    .then(r=>r.json()).then(j=>got(j&&j.workflow_runs&&j.workflow_runs[0]&&j.workflow_runs[0].run_number)).catch(()=>{});
   fetch('https://itch.io/api/1/x/wharf/latest?target='+DS_TARGET+'&channel_name=html5',{cache:'no-store'})
-    .then(r=>r.json()).then(j=>{const v=parseInt(j&&j.latest,10);if(v>+DS_BUILD)dsNew=v}).catch(()=>{});
+    .then(r=>r.json()).then(j=>{if(!got(j&&j.latest))fromGitHub()}).catch(fromGitHub);
 }
 function updBar(){const b=document.getElementById('updbar');b.hidden=!(dsNew&&Date.now()>dsLater&&S.mode!=='play'&&!S.lobby)}
-setTimeout(checkUpdate,4000);setInterval(checkUpdate,240000);setInterval(updBar,1500);
+setTimeout(checkUpdate,3000);setInterval(checkUpdate,180000);let dsLast=0;const dsWake=()=>{if(document.visibilityState==='visible'&&Date.now()-dsLast>20000){dsLast=Date.now();checkUpdate()}};document.addEventListener('visibilitychange',dsWake);addEventListener('focus',dsWake);addEventListener('pageshow',dsWake);setInterval(updBar,1500);
 document.getElementById('updlater').addEventListener('click',()=>{dsLater=Date.now()+600000;updBar()});
 document.getElementById('updgo').addEventListener('click',()=>{try{persist()}catch(e){};setTimeout(()=>location.reload(),900)});
 showBest();requestAnimationFrame(loop);
