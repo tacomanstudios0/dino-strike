@@ -2,16 +2,19 @@ name: Publish to itch.io
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Stamp version number
+        run: sed -i "s/__DS_BUILD__/${{ github.run_number }}/" game/index.html
       - name: Install butler
         run: |
           curl -L -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
-          unzip butler.zip && chmod +x butler
-      - name: Push to itch
+          unzip -q butler.zip && chmod +x butler
+      - name: Upload to itch.io
         env:
           BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
         run: ./butler push game tacomanmicah/dino-strike:html5 --userversion "${{ github.run_number }}"
