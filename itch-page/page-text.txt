@@ -1,0 +1,61 @@
+DINO STRIKE - itch.io page text
+================================
+
+SHORT DESCRIPTION / TAGLINE  (Edit game > "Short description or tagline")
+-----------------------------------------------------------------------
+Run, dodge and blast waves of raptors, pteros and giant boss dinos. Play solo or online with up to 4 friends!
+
+
+DESCRIPTION  (Edit game > "Description" - paste below this line)
+-----------------------------------------------------------------------
+A prehistoric arcade shooter inspired by Galaga. You're a little dino on the run under an erupting volcano. Blast raptor formations, dodge dive-bombing pteros, and take down giant boss dinos!
+
+FEATURES
+- Arcade mode: endless stages that keep getting harder, with a bonus stage every 4th stage and a boss battle every 5th
+- Adventure mode: 15 levels across Fern Valley, the Tar Pits and Volcano Peak, with 3 stars to earn on each
+- 3 giant bosses, each with its own attacks: Mega Ptera, Stego Dreadnought and Rex King
+- Online co-op for up to 4 players: host a game, share the 5-letter code, and revive your friends when they fall
+- Power-up eggs: Twin, Spread and Rapid fire all stack together, plus Shield and Meteor
+- A shop full of upgrades and cosmetics: dino species, skins, hats, shades and fireball trails
+- Online leaderboard, 14 achievements, and Easy, Medium and Hard difficulties
+- Chiptune music, and Low or High graphics to suit your device
+
+HOW TO PLAY
+- Phone: drag the slider under the screen to run left and right. Your dino fires by itself.
+- Computer: arrow keys or A/D to run, P or Esc to pause.
+- Catch falling eggs for power-ups and grab coins to spend in the shop.
+- Watch out for the boss's tractor beam! If it captures your dino, shoot the boss to rescue it and fight as a double dino.
+
+Best played on a phone held upright. Tap the fullscreen button for the full experience.
+
+
+METADATA  (Edit game, further down the page)
+-----------------------------------------------------------------------
+Classification: Games
+Kind of project: HTML
+Release status: Released (or "In development" if you'll keep adding to it)
+Genre: Shooter
+Tags (up to 10): arcade, shoot-em-up, dinosaurs, pixel-art, retro, co-op, multiplayer, mobile, boss-battle, high-score
+Inputs: Keyboard, Touchscreen
+Multiplayer: Ad-hoc networked multiplayer (that's the peer-to-peer type the game uses)
+Player count: 1 - 4
+Average session: A few minutes
+Languages: English
+
+
+THEME  (on your game page, click "Edit theme" at the top)
+-----------------------------------------------------------------------
+Header / Banner image: banner.png
+Background color:   #061416
+Background 2:       #0c2426   (the panel behind the game)
+Text color:         #e9dfc7
+Link color:         #ff6b2c
+Button color:       #ff6b2c
+Font: "Press Start 2P" for headings if it's in the font list, otherwise leave the default
+Layout: keep the game embed at 480 x 800
+
+
+IMAGES  (Edit game)
+-----------------------------------------------------------------------
+Cover image (630 x 500): cover.png
+Screenshots, in this order: gameplay.gif, shot2-gameplay.png, shot3-boss.png, shot4-adventure.png, shot5-multiplayer.png, shot1-menu.png
