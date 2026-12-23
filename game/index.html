@@ -24,7 +24,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lava);outline-o
 @media (hover:hover){#hud .btn:hover{filter:brightness(1.15)}}
 #stage{position:relative;border-radius:14px;overflow:hidden;box-shadow:0 0 0 3px var(--bez),0 0 0 7px #081a18,0 20px 60px #000c;width:240px;height:400px}
 #cv{display:block;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none}
-.ov{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:16px;padding:20px;background:#05121499;overflow:hidden}
+.ov{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;text-align:center;gap:16px;padding:20px;background:#05121499;overflow-x:hidden;overflow-y:auto;scrollbar-width:none}
+.ov::-webkit-scrollbar{display:none}
+@media (max-height:820px){.ov{gap:11px;padding:14px 16px}.cta{min-height:44px;padding:10px 12px}.dbtn{padding:9px 12px;gap:4px}.cast{gap:6px}#ovTitle .howto,#amodeTip{display:none}}
+@media (max-height:660px){.ov{gap:8px;padding:10px 14px}.cta{min-height:40px;padding:8px 10px}h1{font-size:clamp(20px,7vw,30px)}.dbtn i{display:none}}
 .ov[hidden],#banner[hidden],[hidden]{display:none!important}
 h1{font-size:clamp(24px,8.5vw,36px);font-weight:400;line-height:1.15;margin:0;color:var(--lava);text-shadow:3px 3px 0 #5a1a06,0 0 24px #ff6b2c55}
 h2{font-size:18px;font-weight:400;margin:0;color:var(--lava)}
@@ -95,7 +98,8 @@ h2{font-size:18px;font-weight:400;margin:0;color:var(--lava)}
 .gfx b{font-weight:400;color:#ffd23f}
 .achscore{display:grid;gap:6px;justify-items:center;padding:10px 18px;border:2px solid #ffd23f;border-radius:12px;background:#0f2f2c}
 .achscore b{font-weight:400;font-size:20px;color:#ffd23f}.achscore span{font-size:10px;color:#d9ceb4}
-#bach{font-size:10px;padding-inline:4px;white-space:nowrap}
+#bdaily{width:100%;max-width:310px;display:flex;flex-direction:column;align-items:center;gap:5px}#bdaily small{font-size:8px;opacity:.75}
+#bach,#blb,#bmis{font-size:10px;padding-inline:4px;white-space:nowrap}
 .row.cos{grid-template-columns:52px minmax(0,1fr) auto}
 #ovOver{gap:10px}
 .stats{display:grid;grid-template-columns:auto auto;gap:6px 18px;font-size:10px;line-height:1.5;text-align:left}
@@ -152,7 +156,7 @@ h2{font-size:18px;font-weight:400;margin:0;color:var(--lava)}
         <button class="cta gold" id="blb">LEADERBOARD</button>
       </div>
       <button class="gfx" id="gfx1" aria-label="Graphics quality">GRAPHICS: HIGH</button>
-      <p class="tip">Use the slider to run. Grab eggs for power-ups and coins for the shop. Up to 4 players.</p>
+      <p class="tip howto">Use the slider to run. Grab eggs for power-ups and coins for the shop. Up to 4 players.</p>
       <p class="tip" id="best"></p>
     </div>
     <div class="ov" id="ovDiff" hidden>
@@ -160,8 +164,7 @@ h2{font-size:18px;font-weight:400;margin:0;color:var(--lava)}
       <div class="seg" id="amode"><button data-m="classic">CLASSIC</button><button data-m="rush">BOSS RUSH</button></div>
       <p class="tip" id="amodeTip"></p>
       <div class="diffs" id="diffs"></div>
-      <button class="cta gold" id="bdaily">DAILY CHALLENGE</button>
-      <p class="tip" id="dailyInfo"></p>
+      <button class="cta gold" id="bdaily">DAILY CHALLENGE<small id="dailyInfo"></small></button>
       <button class="cta alt" id="dback">BACK</button>
     </div>
     <div class="ov" id="ovHost" hidden>
@@ -373,9 +376,10 @@ const stars=Array.from({length:28},()=>({x:R(0,W),y:R(0,H*.8),v:R(2,6),c:['#fff'
 const S={flash:0,mode:'title',paused:false,score:0,hi:0,stage:1,next:30000,t:0,diveT:0,bannerT:0,clear:0,shake:0,scale:1,allIn:false,net:null,runCoins:0,lobby:false,myId:1,cosList:[],bonus:false,bonusHits:0,cease:0,mega:false,megaMax:0,eid:0,bonusTotal:0,spm:1,lanes:[]};
 const DIFFS={
  easy:{name:'EASY',col:'#7bd389',desc:'Slower enemies, less fire,\n+1 starting life',spd:.88,bul:.8,fire:.5,dive:1.4,maxd:-1,unlock:-1,lives:1,extra:20000,coin:.35,score:.75,boss:2},
- medium:{name:'MEDIUM',col:'#ff6b2c',desc:'The classic challenge',spd:1,bul:1,fire:1,dive:1,maxd:0,unlock:0,lives:0,extra:30000,coin:.35,score:1,boss:3},
+ medium:{name:'MEDIUM',col:'#ffd23f',desc:'The classic challenge',spd:1,bul:1,fire:1,dive:1,maxd:0,unlock:0,lives:0,extra:30000,coin:.35,score:1,boss:3},
  hard:{name:'HARD',col:'#ff4d4d',desc:'Faster, more fire, 1 less life.\n1.5x score, more coins',spd:1.12,bul:1.2,fire:1.7,dive:.7,maxd:1,unlock:2,lives:-1,extra:40000,coin:.47,score:1.5,boss:4}};
 const DK=Object.keys(DIFFS),D=()=>DIFFS[S.diff]||DIFFS.medium;
+const dTab=(k,on)=>on?`background:${DIFFS[k].col};color:#1b0b03;box-shadow:0 3px 0 #071715`:`color:${DIFFS[k].col};box-shadow:inset 0 0 0 2px ${DIFFS[k].col}`;
 S.diff='medium';try{const d=localStorage.getItem('ds-diff');if(DIFFS[d])S.diff=d}catch(e){}
 function hiOf(k){try{return +localStorage.getItem('ds-hi-'+k)||(k==='medium'?+localStorage.getItem('ds-hi')||0:0)}catch(e){return 0}}
 S.hi=hiOf(S.diff);
@@ -968,6 +972,7 @@ function resetWorld(){rescues=[];S.lanes=[];shots=[];eshots=[];parts=[];items=[]
 
 /* ---------- daily challenge & boss rush ---------- */
 const todayUTC=()=>new Date().toISOString().slice(0,10);
+const dayName=d=>['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][+d.slice(5,7)-1]+' '+(+d.slice(8,10));
 function seeded(str){let h=1779033703^str.length;for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19}let a=h>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function startDaily(){netReset();S.adv=null;S.rush=null;S.daily=todayUTC();if(!S.diffArc)S.diffArc=S.diff;S.diff='medium';lockPortrait();startGame(null);handleEv('daily')}
 const RUSH=[5,10,15,20];
@@ -979,7 +984,7 @@ function startGame(ls){
  const n=1+(ls?ls.length:0);PL=[mkP(0,save.lv,n,save.cos),...(ls||[]).map((l,i)=>mkP(i+1,l.lv,n,l.cos))];
  S.deaths=0;S.wave=0;if(S.adv){S.stage=S.adv.L.survive?S.adv.L.st:LW(S.adv.L,0).st;S.advT=S.adv.L.survive||0}if(S.rush){S.rush.i=0;S.rush.t=0;S.rush.won=0;S.stage=RUSH[0]}S.ice=!!(S.adv&&S.adv.i>=15);
  resetWorld();buildStage();ov(null);setPz(false);
- banner(S.adv?S.adv.L.name.toUpperCase()+'\n\n'+goalText(S.adv.L):S.rush?'BOSS RUSH\n'+D().name+'\n\nBOSS 1 OF 4\n'+TYPES[bossKind(S.stage)].boss:S.daily?'DAILY CHALLENGE\n'+S.daily+'\n\nSTAGE 1':(n>1?n+' PLAYERS':'PLAYER 1')+'\n'+D().name+'\n\nSTAGE 1',2.4);
+ banner(S.adv?S.adv.L.name.toUpperCase()+'\n\n'+goalText(S.adv.L):S.rush?'BOSS RUSH\n'+D().name+'\n\nBOSS 1 OF 4\n'+TYPES[bossKind(S.stage)].boss:S.daily?'DAILY CHALLENGE\n'+dayName(S.daily)+'\n\nSTAGE 1':(n>1?n+' PLAYERS':'PLAYER 1')+'\n'+D().name+'\n\nSTAGE 1',2.4);
  if(n>1)evAll('coop');
  jingle([392,523,784],130);
 }
@@ -999,7 +1004,7 @@ function showOver(){if(S.adv){advEnd(false);return}
  {const p=PL[me()]||{},acc=p.shots?Math.round(100*p.hits/p.shots):0,rows=[S.rush?['BOSSES',(S.rush.won?4:S.rush.i)+' / 4']:['STAGE',S.stage],['DEFEATED',p.kills|0],['ACCURACY',acc+'%'],['TIME',fmtT(S.rush?S.rush.t:S.t)],['BEST COMBO',S.bestCombo|0]];if(PL.length>1)rows.push(['TEAM DEFEATED',PL.reduce((a,q)=>a+(q.kills|0),0)]);
   $('ostats').innerHTML=rows.map(([a,b])=>`<span>${a}</span><b>${b}</b>`).join('')}
  persist();$('final').textContent=S.score;{const w=S.rush&&S.rush.won;$('otitle').textContent=w?'VICTORY!':'EXTINCT!';$('otitle').style.color=w?'#7bd389':''}
- if(S.daily){save.daily=save.daily&&save.daily.d===S.daily?save.daily:{d:S.daily,b:0};const nb=S.score>save.daily.b;if(nb)save.daily.b=S.score;$('newhi').textContent='DAILY CHALLENGE '+S.daily+'\n'+(nb&&S.score>0?'NEW BEST TODAY!':'Best today '+save.daily.b)+'\n+'+S.runCoins+' coins'}
+ if(S.daily){save.daily=save.daily&&save.daily.d===S.daily?save.daily:{d:S.daily,b:0};const nb=S.score>save.daily.b;if(nb)save.daily.b=S.score;$('newhi').textContent='DAILY · '+dayName(S.daily)+'\n'+(nb&&S.score>0?'NEW BEST TODAY!':'Best today '+save.daily.b)+'\n+'+S.runCoins+' coins'}
  else if(S.rush){save.rushBest=obj(save.rushBest);const nb=S.score>(save.rushBest[S.diff]|0);if(nb)save.rushBest[S.diff]=S.score;$('newhi').textContent='BOSS RUSH · '+D().name+'\n'+(S.rush.won?'ALL 4 BOSSES DOWN! +'+(S.rush.tb|0)+' time bonus':'Defeated '+S.rush.i+' of 4 bosses')+'\n'+(nb&&S.score>0?'NEW BEST!':'Best '+(save.rushBest[S.diff]|0))+'  +'+S.runCoins+' coins'}
  else $('newhi').textContent=D().name+'\n'+(S.score>0&&S.score>=S.hi?'NEW HIGH SCORE!':'High score '+S.hi)+'\n+'+S.runCoins+' coins';persist();
  const g=S.net==='guest';$('again').hidden=g;$('owait').hidden=!g;ov('ovOver');
@@ -1118,9 +1123,9 @@ if(touch){const t=$('tap');t.hidden=false;
 function setDiff(k){if(!DIFFS[k])return;S.diff=k;try{localStorage.setItem('ds-diff',k)}catch(e){}}
 let amode='classic';
 function renderDiffs(){$('amode').querySelectorAll('button').forEach(b=>{const on=b.dataset.m===amode;b.classList.toggle('on',on);b.style.background=on?'var(--lava)':''});$('amodeTip').textContent=amode==='rush'?'Fight all 4 bosses back to back. Finish fast for a time bonus!':'Endless stages. A boss battle every 5th stage.';
- const db=save.daily&&save.daily.d===todayUTC()?save.daily.b:0;$('dailyInfo').textContent='Same stages for everyone today, on Medium.'+(db?' Your best today: '+db:'');
- $('diffs').innerHTML=DK.map(k=>{const d=DIFFS[k],h=amode==='rush'?(save.rushBest&&save.rushBest[k])|0:hiOf(k);return `<button class="dbtn" data-d="${k}" style="box-shadow:inset 0 0 0 2px ${d.col},0 4px 0 #071715"><b style="color:${d.col}">${d.name}</b><i>${d.desc.replace('\n','<br>')}</i>${h?`<small>Best ${h}</small>`:''}</button>`}).join('')}
-function renderSeg(){$('hdiff').innerHTML=DK.map(k=>`<button data-d="${k}" class="${k===S.diff?'on':''}" style="${k===S.diff?'background:'+DIFFS[k].col:''}" aria-pressed="${k===S.diff}">${DIFFS[k].name}</button>`).join('')}
+ const db=save.daily&&save.daily.d===todayUTC()?save.daily.b:0;$('dailyInfo').textContent=db?'Your best today: '+db:'Same stages for everyone today';
+ $('diffs').innerHTML=DK.map(k=>{const d=DIFFS[k],h=amode==='rush'?(save.rushBest&&save.rushBest[k])|0:hiOf(k);return `<button class="dbtn" data-d="${k}" style="box-shadow:inset 0 0 0 2px ${d.col},0 4px 0 #071715;background:linear-gradient(${d.col}24,${d.col}0d)"><b style="color:${d.col}">${d.name}</b><i>${d.desc.replace('\n','<br>')}</i>${h?`<small>Best ${h}</small>`:''}</button>`}).join('')}
+function renderSeg(){$('hdiff').innerHTML=DK.map(k=>`<button data-d="${k}" class="${k===S.diff?'on':''}" style="${dTab(k,k===S.diff)}" aria-pressed="${k===S.diff}">${DIFFS[k].name}</button>`).join('')}
 $('diffs').addEventListener('click',e=>{const b=e.target.closest('.dbtn');if(!b)return;S.adv=null;S.daily=null;S.rush=amode==='rush'?{i:0,t:0}:null;setDiff(b.dataset.d);lockPortrait();netReset();startGame(null)});
 $('amode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;amode=b.dataset.m;renderDiffs()});
 $('bdaily').onclick=()=>startDaily();
@@ -1273,7 +1278,7 @@ function lbAfterGame(){const el=$('lbRank');if(!lbOn()){el.hidden=true;return}el
   const md=q.mode==='daily'?'daily':q.mode==='bossrush'?'rush':q.players>1?'coop':'solo';return lbTop(q.difficulty,md).then(list=>{const i=list.findIndex(e=>e.name===save.lb.name&&e.score===q.score);el.textContent=i>=0?'#'+(i+1)+(md==='daily'?' on today\'s DAILY leaderboard!':' on the '+DIFFS[q.difficulty].name.toUpperCase()+({coop:' CO-OP',solo:' SOLO',rush:' BOSS RUSH'})[md]+' leaderboard!'):'Score posted to the leaderboard'})}).catch(()=>{el.textContent='Score posted to the leaderboard'})}
 function lbTabs(){$('lbTabs').hidden=lbMode==='daily';$('lbModes').innerHTML=[['solo','SOLO'],['coop','CO-OP'],['daily','DAILY'],['rush','RUSH']].map(([k,t])=>`<button data-m="${k}" class="${k===lbMode?'on':''}" style="${k===lbMode?'background:#ffd23f;color:#1b1203':''}">${t}</button>`).join('');
  $('lbModes').querySelectorAll('button').forEach(b=>b.onclick=()=>{lbMode=b.dataset.m;lbRender()});
- $('lbTabs').innerHTML=DK.map(k=>`<button data-k="${k}" class="${k===lbDiff?'on':''}" style="${k===lbDiff?'background:var(--lava)':''}">${DIFFS[k].name.toUpperCase()}</button>`).join('');
+ $('lbTabs').innerHTML=DK.map(k=>`<button data-k="${k}" class="${k===lbDiff?'on':''}" style="${dTab(k,k===lbDiff)}">${DIFFS[k].name.toUpperCase()}</button>`).join('');
  $('lbTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{lbDiff=b.dataset.k;lbRender()})}
 function lbRender(){lbTabs();$('lbName').textContent=save.lb.name?'NAME: '+save.lb.name+'  (CHANGE)':'SET YOUR NAME';const L=$('lbList');
  if(!lbOn()){L.innerHTML='<div class="lbmsg">The online leaderboard is coming soon!</div>';return}
