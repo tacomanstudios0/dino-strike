@@ -126,6 +126,13 @@ h2{font-size:18px;font-weight:400;margin:0;color:var(--lava)}
 .mrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:10px 12px;background:#0f2f2c;border:2px solid var(--bez);border-radius:10px;font-size:10px;line-height:1.6;text-align:left}
 .mrow .mbar{grid-column:1/-1;height:6px;border-radius:3px;background:#0a1e1c;overflow:hidden}.mrow .mbar i{display:block;height:100%;background:#7bd389}
 .mrow b{font-weight:400;color:#ffd23f;white-space:nowrap}.mrow small{color:#9fc3bd;font-size:8px}
+#bpts{position:absolute;top:12px;right:12px;width:38px;height:38px;min-height:0;padding:0;border:0;border-radius:50%;background:var(--bone);color:#1b0b03;font-size:15px;box-shadow:0 3px 0 #8a7a5a;cursor:pointer;z-index:2}
+#bpts:active{transform:translateY(2px);box-shadow:0 1px 0 #8a7a5a}
+#ptsList{flex:none;overflow:visible;gap:5px;max-width:360px}#ovPts{gap:12px}
+.prow{display:grid;grid-template-columns:40px minmax(0,1fr) 52px 52px;align-items:center;gap:6px;padding:4px 8px;background:#0f2f2c;border:2px solid var(--bez);border-radius:10px;font-size:9px;text-align:left}
+.prow.hd{background:none;border-color:transparent;color:#9fc3bd;font-size:8px;padding-block:0}.prow b{font-weight:400;text-align:right;color:#e9dfc7}.prow b.dv{color:#ffd23f}
+.prow img{image-rendering:pixelated;justify-self:center;max-width:36px;max-height:30px;object-fit:contain}
+.ptsinfo{width:100%;max-width:340px;text-align:left;font-size:9px;line-height:1.8;color:#d9ceb4;display:grid;gap:8px}.ptsinfo p{margin:0}.ptsinfo em{font-style:normal;color:#ffd23f}
 </style></head>
 <body>
 <div id="tap" hidden role="button" tabindex="0" aria-label="Tap to start"><h1>DINO<br>STRIKE</h1><img id="tapdino" alt="" width="64" height="60"><p>TAP TO START</p></div>
@@ -143,6 +150,7 @@ h2{font-size:18px;font-weight:400;margin:0;color:var(--lava)}
     <div id="toast" hidden><small>ACHIEVEMENT</small><b></b><span></span></div>
     <div id="tipbar" hidden></div>
     <div class="ov" id="ovTitle">
+      <button id="bpts" aria-label="How scoring works">?</button>
       <h1>DINO<br>STRIKE</h1>
       <div class="cast" id="cast"></div>
       <div class="menu">
@@ -209,6 +217,12 @@ h2{font-size:18px;font-weight:400;margin:0;color:var(--lava)}
       <div class="achscore"><b id="achScore">0</b><span id="achCount"></span></div>
       <div class="list" id="achList"></div>
       <button class="cta" id="achBack">BACK</button>
+    </div>
+    <div class="ov" id="ovPts" hidden>
+      <h2>SCORING</h2>
+      <div class="list" id="ptsList"></div>
+      <div class="ptsinfo" id="ptsInfo"></div>
+      <button class="cta" id="ptsBack">BACK</button>
     </div>
     <div class="ov" id="ovMis" hidden>
       <h2>MISSIONS</h2>
@@ -364,7 +378,7 @@ function cosPreview(cos){const c=document.createElement('canvas');c.width=26;c.h
 
 const VU=c=>V(c).toDataURL();
 function renderCast(){const y=document.createElement('canvas');y.width=20;y.height=24;drawDino(y.getContext('2d'),9,16,1,0,0,save.cos);$('tapdino').src=VU(y);$('tapdino').width=HI?86:80;$('tapdino').height=HI?102:96;
- $('cast').innerHTML=[[TYPES.raptor.spr[0],'50'],[TYPES.ptero.spr[0],'80'],[TYPES.boss.spr[0],'150'],[y,'YOU']].map(([c,t])=>`<div><img src="${VU(c)}" width="${Math.round((c.width+EX())*3)}" height="${Math.round((c.height+EX())*3)}" alt=""><span>${t}</span></div>`).join('')}
+ $('cast').style.gridTemplateColumns='1fr';$('cast').innerHTML=[[y,'YOU']].map(([c,t])=>`<div><img src="${VU(c)}" width="${Math.round((c.width+EX())*3)}" height="${Math.round((c.height+EX())*3)}" alt=""><span>${t}</span></div>`).join('')}
 
 /* ---------- backdrop ---------- */
 const sky=document.createElement('canvas');sky.width=W;sky.height=H;{const b=sky.getContext('2d');const g=b.createLinearGradient(0,0,0,H);g.addColorStop(0,'#04101a');g.addColorStop(.55,'#0b2a2b');g.addColorStop(.85,'#3a1916');g.addColorStop(1,'#8a2c10');b.fillStyle=g;b.fillRect(0,0,W,H);b.fillStyle='#e8dcb8';b.beginPath();b.arc(192,70,15,0,7);b.fill();b.fillStyle='#cbbd96';[[186,66,3],[197,75,4],[195,62,2]].forEach(([x,y,r])=>{b.beginPath();b.arc(x,y,r,0,7);b.fill()})}
@@ -481,6 +495,19 @@ function handleEv(k,v){
  else if(['perfect','mega','rescue','clean','revive'].includes(k)){unlock(k);if(k==='mega')misProgress('boss')}
 }
 
+
+/* ---------- scoring help ---------- */
+const PTS=[['raptor','Raptor'],['ptero','Pterodactyl'],['dimorph','Dimorphodon'],['compy','Compy (swarm)'],['trike','Triceratops'],['boss','T-rex'],['ankylo','Ankylosaurus'],['eggE','Enemy egg']];
+function renderPts(){const img=t=>{const c=TYPES[t].spr[0];return `<img src="${VU(c)}" width="${Math.round((c.width+EX())*2)}" height="${Math.round((c.height+EX())*2)}" alt="">`};
+ $('ptsList').innerHTML='<div class="prow hd"><span></span><span>ENEMY</span><b>SITTING</b><b class="dv">DIVING</b></div>'+PTS.map(([t,n])=>`<div class="prow">${img(t)}<span>${n}</span><b>${TYPES[t].pts}</b><b class="dv">${TYPES[t].dpts}</b></div>`).join('')
+  +`<div class="prow">${img('megaR')}<span>Boss (any)</span><b style="grid-column:3/5">5,000 + 10 a hit</b></div>`;
+ $('ptsInfo').innerHTML=['<p><em>Diving</em> enemies are worth more. Hit them while they attack!</p>',
+  '<p><em>Combo:</em> keep defeating enemies quickly for bonus points. 5 in a row x1.5, 10 x2, 20 x3, 35 x4. Getting hit or slowing down resets it.</p>',
+  '<p><em>Bonus stages:</em> 100 per dino, plus 10,000 if you hit every one.</p>',
+  '<p><em>Difficulty:</em> Easy x0.75, Medium x1, Hard x1.5 points.</p>',
+  '<p><em>Extra life</em> every 20,000 (Easy), 30,000 (Medium) or 40,000 (Hard) points.</p>',
+  '<p><em>Boss Rush:</em> a time bonus for beating all 4 bosses fast.</p>'].join('')}
+$('bpts').onclick=()=>{renderPts();ov('ovPts')};$('ptsBack').onclick=()=>{ov('ovTitle');showBest()};
 /* ---------- missions ---------- */
 const MIS=[['kills','Defeat {n} dinos',[60,100,150],[40,60,90]],['raptor','Defeat {n} raptors',[25,40],[40,60]],['ptero','Defeat {n} pteros',[15,25],[40,60]],
  ['ankylo','Defeat {n} armored ankylosaurs',[5,10],[50,80]],['compy','Defeat {n} compys from a swarm',[15,30],[40,60]],['eggsmash','Smash {n} enemy eggs before they hatch',[4,8],[50,80]],
@@ -966,7 +993,7 @@ function loop(ts){
 }
 
 /* ---------- screens ---------- */
-const OVS=['ovMis','ovLb','ovName','ovMap','ovAdv','ovAch','ovDiff','ovTitle','ovPause','ovOver','ovShop','ovHost','ovJoin','ovMsg'];
+const OVS=['ovPts','ovMis','ovLb','ovName','ovMap','ovAdv','ovAch','ovDiff','ovTitle','ovPause','ovOver','ovShop','ovHost','ovJoin','ovMsg'];
 const ov=id=>{const nm=$('ovName');if(nm&&!nm.hidden&&id!=='ovName'&&!ov.manual&&typeof lbKeepDraft==='function')lbKeepDraft();OVS.forEach(o=>$(o).hidden=o!==id)};
 function resetWorld(){rescues=[];S.lanes=[];shots=[];eshots=[];parts=[];items=[];pops=[];coins=[];enemies=[];fxq=[];$('banner').hidden=true}
 
