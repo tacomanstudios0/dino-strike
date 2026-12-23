@@ -520,13 +520,18 @@ async function csPush(keep){if(!lbOn()||!save.cid||persist.off||!csPull.ok||csAp
  try{const cur=await csGet();if(csNewer(cur)){csApply(cur);return false}if(cur&&cur.w===csDev&&save.syncH===csHash())return true;
   const b=csBlob(),r=await fetch(LB_URL+'/rest/v1/rpc/put_save',{method:'POST',headers:lbH(),body:JSON.stringify({sid:save.cid,sdata:b}),keepalive:!!keep});if(r.ok)csMark(b.t);return r.ok}
  catch(e){return false}finally{csPush.busy=0}}
-function csMerge(d){const ns=Object.assign({},d.save,{cid:save.cid});const loc=save,base=loc.syncC==null?(loc.coins|0):loc.syncC;
- ns.coins=Math.max(0,(ns.coins|0)+((loc.coins|0)-base));
- for(const k of['own','ach'])ns[k]=Object.assign({},loc[k],ns[k]);
- ns.adv=Object.assign({},ns.adv,{best:Object.assign({},ns.adv&&ns.adv.best)});for(const k in (loc.adv&&loc.adv.best)||{})ns.adv.best[k]=Math.max(ns.adv.best[k]|0,loc.adv.best[k]|0);ns.adv.max=Math.max((ns.adv&&ns.adv.max)|0,(loc.adv&&loc.adv.max)|0);
- if(ns.lb&&loc.lb&&!ns.lb.name&&loc.lb.name)ns.lb=Object.assign({},ns.lb,{name:loc.lb.name});
- const changed=loc.syncH!=null&&loc.syncH!==csHash();ns.syncT=+d.t||Date.now();ns.syncC=d.save.coins|0;ns.syncH=null;return{ns,changed}}
-function csApply(d){const go=()=>{const m=csMerge(d);persist.off=true;try{localStorage.setItem('ds-save',JSON.stringify(m.ns));for(const k in d.hi||{})if(DIFFS[k]&&+d.hi[k]>hiOf(k))localStorage.setItem('ds-hi-'+k,+d.hi[k]);if(m.changed||m.ns.coins!==(d.save.coins|0))sessionStorage.setItem('ds-merged','1')}catch(e){}location.reload()};
+const csStable=o=>{const skip={syncT:1,syncC:1,syncH:1,t:1,cid:1},f=v=>v&&typeof v==='object'&&!Array.isArray(v)?'{'+Object.keys(v).filter(k=>!skip[k]).sort().map(k=>k+':'+f(v[k])).join(',')+'}':JSON.stringify(v);return f(o)};
+function csMerge(d){const c=d.save,loc=save,ns=Object.assign({},c,{cid:save.cid}),O=x=>x&&typeof x==='object'?x:{},mx=(a,b)=>{const o=Object.assign({},O(a));for(const k in O(b))o[k]=Math.max(+o[k]||0,+O(b)[k]||0);return o};
+ const base=loc.syncC==null?(loc.coins|0):loc.syncC;ns.coins=Math.max(0,(c.coins|0)+((loc.coins|0)-base));
+ ns.lv=mx(c.lv,loc.lv);ns.stats=mx(c.stats,loc.stats);ns.rushBest=mx(c.rushBest,loc.rushBest);
+ ns.own=Object.assign({},O(loc.own),O(c.own));ns.ach=Object.assign({},O(loc.ach),O(c.ach));ns.tips=Object.assign({},O(loc.tips),O(c.tips));
+ ns.adv=Object.assign({},O(c.adv),{best:mx(O(c.adv).best,O(loc.adv).best),max:Math.max(O(c.adv).max|0,O(loc.adv).max|0)});
+ if((+loc.cosT||0)>(+c.cosT||0)){ns.cos=loc.cos;ns.cosT=loc.cosT}
+ const cl=O(c.lb),ll=O(loc.lb),nameL=(+ll.nt||0)>(+cl.nt||0)||(!cl.name&&ll.name);ns.lb=Object.assign({},cl,{q:Array.isArray(ll.q)?ll.q:[],name:nameL?ll.name:cl.name||'',nt:nameL?ll.nt:cl.nt});
+ if(O(loc.ms).c>O(c.ms).c)ns.ms=loc.ms;
+ const dl=O(loc.daily),dc=O(c.daily);if(dl.d&&(dl.d>(dc.d||'')||(dl.d===dc.d&&(dl.b|0)>(dc.b|0))))ns.daily=dl;
+ const changed=loc.syncH!=null&&loc.syncH!==csHash();ns.syncT=+d.t||Date.now();ns.syncC=c.coins|0;ns.syncH=null;return{ns,changed}}
+function csApply(d){const go=()=>{const m=csMerge(d);persist.off=true;try{localStorage.setItem('ds-save',JSON.stringify(m.ns));for(const k in d.hi||{})if(DIFFS[k]&&+d.hi[k]>hiOf(k))localStorage.setItem('ds-hi-'+k,+d.hi[k]);if(m.changed||csStable(m.ns)!==csStable(d.save))sessionStorage.setItem('ds-merged','1')}catch(e){}location.reload()};
  csApply.later=null;if(S.mode==='title'&&!S.lobby&&S.net==null)go();else csApply.later=go}
 async function csPull(){if(!lbOn()||!save.cid||persist.off)return;try{const d=await csGet();csPull.ok=true;if(csNewer(d))csApply(d)}catch(e){}}
 {const h=new URLSearchParams(location.hash.slice(1)),cid=h.get('cid');
@@ -534,7 +539,7 @@ async function csPull(){if(!lbOn()||!save.cid||persist.off)return;try{const d=aw
   if(h.get('tilt'))try{sessionStorage.setItem('ds-wanttilt','1')}catch(e){}
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}}
 const csFirst=save.cid?new Promise(r=>setTimeout(()=>csPull().finally(r),300)):Promise.resolve();
-csFirst.then(()=>{try{if(sessionStorage.getItem('ds-merged')){sessionStorage.removeItem('ds-merged');csPush()}}catch(e){}});
+csFirst.then(()=>{try{if(sessionStorage.getItem('ds-merged')){sessionStorage.removeItem('ds-merged');csPush()}else if(save.cid&&save.syncH==null){save.syncH=csHash();save.syncC=save.coins|0;localStorage.setItem('ds-save',JSON.stringify(save))}}catch(e){}});
 document.addEventListener('visibilitychange',()=>{if(!save.cid)return;if(document.hidden){clearTimeout(persist.ct);csPush(true)}else csPull()});
 addEventListener('pagehide',()=>{if(save.cid)csPush(true)});
 async function fullPage(){const w=window.open('about:blank','_blank');csId();$('tiltOk').disabled=true;$('tiltOk').textContent='...';let ok=false;for(let i=0;i<20&&!ok;i++){ok=await csPush();if(!ok)await new Promise(r=>setTimeout(r,250))}$('tiltOk').disabled=false;
@@ -1195,7 +1200,7 @@ $('wcoin').src=VU(SPR.coin[0]);
 $('shopList').addEventListener('click',e=>{const b=e.target.closest('.buy');if(!b||b.disabled)return;
  if(b.dataset.slot){const slot=b.dataset.slot,v=b.dataset.v,set=COSG.find(g=>g[0]===slot)[2],it=set[v];if(!it)return;const k=slot+':'+v;
   if(it.cost&&!save.own[k]){if(save.coins<it.cost)return;save.coins-=it.cost;save.own[k]=1;jingle([784,988,1319],60)}else playSnd(880,.06,'square',.03);
-  save.cos[slot]=v;persist();renderShop();if(S.net==='guest'&&conn&&conn.open)try{conn.send({t:'hello',lv:save.lv,cos:save.cos})}catch(_){}return}const u=UP[+b.dataset.i],p=cost(u);if(save.coins<p||lv(u.k)>=u.max)return;audio();save.coins-=p;save.lv[u.k]=lv(u.k)+1;persist();jingle([784,988,1319],60);renderShop();if(S.net==='guest'&&conn&&conn.open)try{conn.send({t:'hello',lv:save.lv,cos:save.cos})}catch(_){}
+  save.cos[slot]=v;save.cosT=Date.now();persist();renderShop();if(S.net==='guest'&&conn&&conn.open)try{conn.send({t:'hello',lv:save.lv,cos:save.cos})}catch(_){}return}const u=UP[+b.dataset.i],p=cost(u);if(save.coins<p||lv(u.k)>=u.max)return;audio();save.coins-=p;save.lv[u.k]=lv(u.k)+1;persist();jingle([784,988,1319],60);renderShop();if(S.net==='guest'&&conn&&conn.open)try{conn.send({t:'hello',lv:save.lv,cos:save.cos})}catch(_){}
  });
 function renderStyle(){let h='';COSG.forEach(([slot,title,set])=>{h+=`<h4>${title}</h4>`;for(const v in set){const it=set[v],own=!it.cost||save.own[slot+':'+v],on=save.cos[slot]===v,pv=cosPreview({...save.cos,[slot]:v});
   h+=`<div class="row cos"><img src="${pv}" width="52" height="48" alt=""><div><h3>${it.name}</h3><p>${on?'Equipped':own?'Owned':it.cost+' coins'}</p></div><button class="buy" data-slot="${slot}" data-v="${v}" ${on||(!own&&save.coins<it.cost)?'disabled':''}>${on?'ON':own?'USE':it.cost}</button></div>`}});$('shopList').innerHTML=h}
@@ -1384,9 +1389,9 @@ function lbRender(){lbTabs();$('lbName').textContent=save.lb.name?'NAME: '+save.
   .catch(err=>{if(want===lbDiff+lbMode&&err&&err.message==='soon'){L.innerHTML='<div class="lbmsg">This leaderboard is coming soon!\nYour scores are saved and will appear here.</div>';return}if(want===lbDiff+lbMode)L.innerHTML='<div class="lbmsg">Couldn\'t reach the leaderboard.\nCheck your connection and try again.</div>'}))}
 function openLb(diff,back,mode){lbDiff=DIFFS[diff]?diff:S.diff;lbMode=mode||lbMode;lbBackTo=back||'ovTitle';ov('ovLb');lbRender()}
 function openName(back){nmBack=back;$('nmIn').value=save.lb.name;$('nmErr').textContent='';ov('ovName');setTimeout(()=>{try{$('nmIn').focus()}catch(e){}},50)}
-function lbKeepDraft(){const n=lbClean($('nmIn').value);if(save.lb.name||!lbNameOk(n))return;save.lb.name=n;persist();lbFlush()}
+function lbKeepDraft(){const n=lbClean($('nmIn').value);if(save.lb.name||!lbNameOk(n))return;save.lb.name=n;save.lb.nt=Date.now();persist();lbFlush()}
 function nameSave(){ov.manual=1;setTimeout(()=>ov.manual=0,0);const n=lbClean($('nmIn').value);if(!lbNameOk(n)){$('nmErr').textContent=n.length<2?'Use at least 2 letters or numbers':'Please pick a different name';return}
- save.lb.name=n;persist();if(nmBack==='ovOver'){ov('ovOver');lbAfterGame()}else if(nmBack==='ovLb'){ov('ovLb');lbRender()}else ov(nmBack)}
+ save.lb.name=n;save.lb.nt=Date.now();persist();if(nmBack==='ovOver'){ov('ovOver');lbAfterGame()}else if(nmBack==='ovLb'){ov('ovLb');lbRender()}else ov(nmBack)}
 $('blb').onclick=()=>openLb(S.diff,'ovTitle','solo');
 $('lb2').onclick=()=>{if(lbOn()&&!save.lb.name&&save.lb.q.length)openName('ovOver');else openLb(lbLastPost?lbLastPost.difficulty:S.diff,'ovOver',S.daily?'daily':S.rush?'rush':PL.length>1?'coop':'solo')};
 $('lbBack').onclick=()=>{ov(lbBackTo);if(lbBackTo==='ovTitle')showBest()};
