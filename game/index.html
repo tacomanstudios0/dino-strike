@@ -411,7 +411,7 @@ let save={coins:0,lv:{}};try{const j=JSON.parse(localStorage.getItem('ds-save'))
 const obj=o=>o&&typeof o==='object'?o:{};
 save.cos=cleanCos(save.cos);save.adv=obj(save.adv);save.adv.best=obj(save.adv.best);save.adv.max=Math.max(0,save.adv.max|0);save.own=obj(save.own);save.ach=obj(save.ach);save.stats=obj(save.stats);save.tips=obj(save.tips);
 renderCast();
-function persist(){try{localStorage.setItem('ds-save',JSON.stringify(save))}catch(e){}}
+function persist(){if(persist.off)return;save.t=Date.now();try{localStorage.setItem('ds-save',JSON.stringify(save))}catch(e){}if(save.cid&&typeof csPush==='function'){clearTimeout(persist.ct);persist.ct=setTimeout(()=>csPush(),4000)}}
 function saveHi(){if(S.adv||S.daily||S.rush)return;try{if(S.hi>hiOf(S.diff))localStorage.setItem('ds-hi-'+S.diff,S.hi)}catch(e){}}
 const lv=k=>save.lv[k]||0,lvp=(p,k)=>(p.lv&&p.lv[k])||0;
 const UP=[
@@ -507,6 +507,26 @@ function handleEv(k,v){
 
 
 
+
+/* ---------- online save: keeps the itch.io version and the iPhone full-page version in sync ---------- */
+function csId(){if(!save.cid){csPull.ok=true;save.cid=crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});persist()}return save.cid}
+function csBlob(){const hi={};for(const k of DK)hi[k]=hiOf(k);return{t:Date.now(),save,hi}}
+function csMark(t){save.syncT=t;try{localStorage.setItem('ds-save',JSON.stringify(save))}catch(e){}}
+async function csPush(keep){if(!lbOn()||!save.cid||persist.off||!csPull.ok)return false;try{const b=csBlob();save.syncT=b.t;const r=await fetch(LB_URL+'/rest/v1/rpc/put_save',{method:'POST',headers:lbH(),body:JSON.stringify({sid:save.cid,sdata:b}),keepalive:!!keep});if(r.ok)csMark(b.t);return r.ok}catch(e){return false}}
+function csApply(d){const go=()=>{persist.off=true;try{localStorage.setItem('ds-save',JSON.stringify(Object.assign({},d.save,{cid:save.cid,syncT:+d.t||Date.now()})));for(const k in d.hi||{})if(DIFFS[k]&&+d.hi[k]>hiOf(k))localStorage.setItem('ds-hi-'+k,+d.hi[k])}catch(e){}location.reload()};
+ if(S.mode==='title'&&!S.lobby&&S.net==null)go();else csApply.later=go}
+async function csPull(){if(!lbOn()||!save.cid||persist.off)return;try{const r=await lbFetch(LB_URL+'/rest/v1/rpc/get_save',{method:'POST',headers:lbH(),body:JSON.stringify({sid:save.cid}),cache:'no-store'});if(!r.ok)return;const d=await r.json();csPull.ok=true;if(d&&d.save&&typeof d.save==='object'&&(+d.t||0)>(save.syncT||0)+100)csApply(d)}catch(e){}}
+{const h=new URLSearchParams(location.hash.slice(1)),cid=h.get('cid');
+ if(cid&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cid)){if(save.cid!==cid){save.cid=cid;save.syncT=0;try{localStorage.setItem('ds-save',JSON.stringify(save))}catch(e){}}
+  if(h.get('tilt'))try{sessionStorage.setItem('ds-wanttilt','1')}catch(e){}
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}}
+const csFirst=save.cid?new Promise(r=>setTimeout(()=>csPull().finally(r),300)):Promise.resolve();
+document.addEventListener('visibilitychange',()=>{if(!save.cid)return;if(document.hidden)csPush(true);else csPull()});
+addEventListener('pagehide',()=>{if(save.cid)csPush(true)});
+async function fullPage(){const w=window.open('about:blank','_blank');csId();$('tiltOk').disabled=true;$('tiltOk').textContent='...';const ok=await csPush();$('tiltOk').disabled=false;
+ if(!ok){try{w&&w.close()}catch(e){}tiltDone('Couldn\'t copy your progress online right now. Check your connection and try again.');return}
+ const url=location.href.split('#')[0]+'#cid='+save.cid+'&tilt=1';if(w&&!w.closed)w.location.href=url;else if(!window.open(url,'_blank')){tiltDone('Your browser blocked the new tab. Allow pop-ups for itch.io and try again.');return}
+ tiltDone('The full-page version opened in a new tab. Your progress went with you, and it syncs back here when you return.')}
 /* ---------- tilt controls ---------- */
 let TILT=false,tiltG=null,tiltZero=null,tiltSeen=0,tiltOn=false,tiltBack='ovTitle';try{TILT=localStorage.getItem('ds-tilt')==='1'}catch(e){}
 const TILT_MSG='Hold your phone the way you want to play, then tap READY.\n\nTilt left or right to run. Tilt further to run faster. The slider still works too.';
@@ -518,17 +538,19 @@ function tiltLabel(){for(const id of['tilt1','tilt2']){const b=$(id);b.innerHTML
 function tiltSet(v){TILT=v;try{localStorage.setItem('ds-tilt',v?'1':'0')}catch(e){}tiltLabel()}
 const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),inFrame=(()=>{try{return window.top!==window}catch(e){return true}})();
 function tiltDone(msg){$('tiltMsg').textContent=msg;$('tiltOk').textContent='OK';$('tiltOk').dataset.done='1';$('tiltOk').style.gridColumn='1/-1';$('tiltNo').hidden=true}
-function tiltOpen(){tiltBack=!$('ovPause').hidden?'ovPause':'ovTitle';$('tiltMsg').textContent=TILT_MSG;$('tiltOk').textContent='READY';$('tiltOk').disabled=false;$('tiltNo').hidden=false;$('tiltOk').dataset.done='';$('tiltOk').style.gridColumn='';ov('ovTilt');
- if(isIOS&&inFrame)tiltDone('iPhones and iPads don\'t allow tilt controls for games played inside a website like itch.io, so tilt can\'t be turned on here.\n\nThe slider works great though! Tilt works on Android phones.')}
+function tiltOpen(){tiltBack=!$('ovPause').hidden?'ovPause':'ovTitle';$('tiltMsg').textContent=TILT_MSG;$('tiltOk').textContent='READY';$('tiltOk').disabled=false;$('tiltNo').hidden=false;$('tiltOk').dataset.done='';$('tiltOk').dataset.full='';$('tiltOk').style.gridColumn='';ov('ovTilt');
+ if(isIOS&&inFrame){$('tiltMsg').textContent='On iPhone and iPad, tilt only works in the full-page version of Dino Strike.\n\nYour coins, unlocks and progress come with you, and stay in sync with this page.';$('tiltOk').textContent='PLAY FULL PAGE';$('tiltOk').dataset.full='1'}}
 $('tilt1').onclick=$('tilt2').onclick=()=>{if(TILT){tiltSet(false);return}tiltOpen()};
 $('tiltNo').onclick=()=>ov(tiltBack);
-$('tiltOk').onclick=async()=>{const b=$('tiltOk');if(b.dataset.done){ov(tiltBack);return}b.disabled=true;b.textContent='...';
+$('tiltOk').onclick=async()=>{const b=$('tiltOk');if(b.dataset.done){ov(tiltBack);return}if(b.dataset.full){b.dataset.full='';fullPage();return}b.disabled=true;b.textContent='...';
  const ok=await tiltAsk();if(ok){const t0=performance.now();while(performance.now()-tiltSeen>500&&performance.now()-t0<1500)await new Promise(r=>setTimeout(r,100))}
  b.disabled=false;if(ok&&performance.now()-tiltSeen<600){tiltRecenter();tiltSet(true);ov(tiltBack);toast('Tilt controls on','Tilt your phone to run')}
  else{tiltSet(false);tiltDone(ok?'This device or browser isn\'t sending tilt information, so tilt controls can\'t be used here. The slider still works!':'Motion access wasn\'t allowed, so tilt controls are off. You can try again any time.')}};
 if(TILT){tiltListen();const g=()=>{tiltAsk();removeEventListener('pointerdown',g,true)};addEventListener('pointerdown',g,true)}
 tiltLabel();
-if(!/Android/i.test(navigator.userAgent)){TILT=false;$('tilt1').hidden=true;$('tilt2').hidden=true}
+if(!/Android/i.test(navigator.userAgent)&&!isIOS){TILT=false;$('tilt1').hidden=true;$('tilt2').hidden=true}
+if(isIOS&&inFrame)TILT=false;
+csFirst.then(()=>setTimeout(()=>{try{if(persist.off||inFrame||!sessionStorage.getItem('ds-wanttilt'))return;sessionStorage.removeItem('ds-wanttilt');if(S.mode==='title'&&!TILT)tiltOpen()}catch(e){}},500));
 /* ---------- scoring help ---------- */
 const PTS=[['raptor','Raptor'],['ptero','Pterodactyl'],['dimorph','Dimorphodon'],['compy','Compy (swarm)'],['trike','Triceratops'],['boss','T-rex'],['ankylo','Ankylosaurus'],['eggE','Enemy egg']];
 function renderPts(){const img=t=>{const c=TYPES[t].spr[0];return `<img src="${VU(c)}" width="${Math.round((c.width+EX())*2)}" height="${Math.round((c.height+EX())*2)}" alt="">`};
@@ -1072,7 +1094,7 @@ function showOver(){if(S.adv){advEnd(false);return}
  lbAfterGame();
 }
 function showBest(){renderCast();const t=DK.map(k=>[k,hiOf(k)]).filter(a=>a[1]).map(([k,v])=>DIFFS[k].name[0]+' '+v).join('   ');$('best').textContent=t?'Best  '+t:''}
-function toTitle(){if(S.diffArc){S.diff=S.diffArc;S.diffArc=null}S.adv=null;S.daily=null;S.rush=null;S.ice=false;S.mode='title';S.paused=false;S.lobby=false;PL=[];resetWorld();setPz(false);ov('ovTitle');showBest()}
+function toTitle(){if(typeof csApply==='function'&&csApply.later){csApply.later();return}if(S.diffArc){S.diff=S.diffArc;S.diffArc=null}S.adv=null;S.daily=null;S.rush=null;S.ice=false;S.mode='title';S.paused=false;S.lobby=false;PL=[];resetWorld();setPz(false);ov('ovTitle');showBest()}
 function showMsg(t,x){netReset();S.mode='title';PL=[];resetWorld();$('mtitle').textContent=t;$('mtext').textContent=x;ov('ovMsg')}
 
 /* ---------- lobby (PeerJS) ---------- */
