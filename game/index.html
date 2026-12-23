@@ -510,20 +510,34 @@ function handleEv(k,v){
 
 /* ---------- online save: keeps the itch.io version and the iPhone full-page version in sync ---------- */
 function csId(){if(!save.cid){csPull.ok=true;save.cid=crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});persist()}return save.cid}
-function csBlob(){const hi={};for(const k of DK)hi[k]=hiOf(k);return{t:Date.now(),save,hi}}
-function csMark(t){save.syncT=t;try{localStorage.setItem('ds-save',JSON.stringify(save))}catch(e){}}
-async function csPush(keep){if(!lbOn()||!save.cid||persist.off||!csPull.ok)return false;try{const b=csBlob();save.syncT=b.t;const r=await fetch(LB_URL+'/rest/v1/rpc/put_save',{method:'POST',headers:lbH(),body:JSON.stringify({sid:save.cid,sdata:b}),keepalive:!!keep});if(r.ok)csMark(b.t);return r.ok}catch(e){return false}}
-function csApply(d){const go=()=>{persist.off=true;try{localStorage.setItem('ds-save',JSON.stringify(Object.assign({},d.save,{cid:save.cid,syncT:+d.t||Date.now()})));for(const k in d.hi||{})if(DIFFS[k]&&+d.hi[k]>hiOf(k))localStorage.setItem('ds-hi-'+k,+d.hi[k])}catch(e){}location.reload()};
- if(S.mode==='title'&&!S.lobby&&S.net==null)go();else csApply.later=go}
-async function csPull(){if(!lbOn()||!save.cid||persist.off)return;try{const r=await lbFetch(LB_URL+'/rest/v1/rpc/get_save',{method:'POST',headers:lbH(),body:JSON.stringify({sid:save.cid}),cache:'no-store'});if(!r.ok)return;const d=await r.json();csPull.ok=true;if(d&&d.save&&typeof d.save==='object'&&(+d.t||0)>(save.syncT||0)+100)csApply(d)}catch(e){}}
+const csDev=(()=>{try{let d=localStorage.getItem('ds-dev');if(!d){d=Math.random().toString(36).slice(2,10);localStorage.setItem('ds-dev',d)}return d}catch(e){return 'x'}})();
+function csHash(){const o=Object.assign({},save);delete o.t;delete o.syncT;delete o.syncH;delete o.syncC;const j=JSON.stringify(o);let h=5381;for(let i=0;i<j.length;i++)h=(h*33^j.charCodeAt(i))|0;return h}
+function csBlob(){const hi={};for(const k of DK)hi[k]=hiOf(k);return{t:Date.now(),w:csDev,save,hi}}
+function csMark(t){save.syncT=t;save.syncH=csHash();save.syncC=save.coins|0;try{localStorage.setItem('ds-save',JSON.stringify(save))}catch(e){}}
+const csNewer=d=>d&&d.save&&typeof d.save==='object'&&d.w!==csDev&&(+d.t||0)>(save.syncT||0);
+async function csGet(){const r=await lbFetch(LB_URL+'/rest/v1/rpc/get_save',{method:'POST',headers:lbH(),body:JSON.stringify({sid:save.cid}),cache:'no-store'});if(!r.ok)throw new Error('get '+r.status);return r.json()}
+async function csPush(keep){if(!lbOn()||!save.cid||persist.off||!csPull.ok||csApply.later||csPush.busy)return false;csPush.busy=1;
+ try{const cur=await csGet();if(csNewer(cur)){csApply(cur);return false}if(cur&&cur.w===csDev&&save.syncH===csHash())return true;
+  const b=csBlob(),r=await fetch(LB_URL+'/rest/v1/rpc/put_save',{method:'POST',headers:lbH(),body:JSON.stringify({sid:save.cid,sdata:b}),keepalive:!!keep});if(r.ok)csMark(b.t);return r.ok}
+ catch(e){return false}finally{csPush.busy=0}}
+function csMerge(d){const ns=Object.assign({},d.save,{cid:save.cid});const loc=save,base=loc.syncC==null?(loc.coins|0):loc.syncC;
+ ns.coins=Math.max(0,(ns.coins|0)+((loc.coins|0)-base));
+ for(const k of['own','ach'])ns[k]=Object.assign({},loc[k],ns[k]);
+ ns.adv=Object.assign({},ns.adv,{best:Object.assign({},ns.adv&&ns.adv.best)});for(const k in (loc.adv&&loc.adv.best)||{})ns.adv.best[k]=Math.max(ns.adv.best[k]|0,loc.adv.best[k]|0);ns.adv.max=Math.max((ns.adv&&ns.adv.max)|0,(loc.adv&&loc.adv.max)|0);
+ if(ns.lb&&loc.lb&&!ns.lb.name&&loc.lb.name)ns.lb=Object.assign({},ns.lb,{name:loc.lb.name});
+ const changed=loc.syncH!=null&&loc.syncH!==csHash();ns.syncT=+d.t||Date.now();ns.syncC=d.save.coins|0;ns.syncH=null;return{ns,changed}}
+function csApply(d){const go=()=>{const m=csMerge(d);persist.off=true;try{localStorage.setItem('ds-save',JSON.stringify(m.ns));for(const k in d.hi||{})if(DIFFS[k]&&+d.hi[k]>hiOf(k))localStorage.setItem('ds-hi-'+k,+d.hi[k]);if(m.changed||m.ns.coins!==(d.save.coins|0))sessionStorage.setItem('ds-merged','1')}catch(e){}location.reload()};
+ csApply.later=null;if(S.mode==='title'&&!S.lobby&&S.net==null)go();else csApply.later=go}
+async function csPull(){if(!lbOn()||!save.cid||persist.off)return;try{const d=await csGet();csPull.ok=true;if(csNewer(d))csApply(d)}catch(e){}}
 {const h=new URLSearchParams(location.hash.slice(1)),cid=h.get('cid');
- if(cid&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cid)){if(save.cid!==cid){save.cid=cid;save.syncT=0;try{localStorage.setItem('ds-save',JSON.stringify(save))}catch(e){}}
+ if(cid&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cid)){if(save.cid!==cid){save.cid=cid;save.syncT=0;save.syncC=null;try{localStorage.setItem('ds-save',JSON.stringify(save))}catch(e){}}
   if(h.get('tilt'))try{sessionStorage.setItem('ds-wanttilt','1')}catch(e){}
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}}
 const csFirst=save.cid?new Promise(r=>setTimeout(()=>csPull().finally(r),300)):Promise.resolve();
-document.addEventListener('visibilitychange',()=>{if(!save.cid)return;if(document.hidden)csPush(true);else csPull()});
+csFirst.then(()=>{try{if(sessionStorage.getItem('ds-merged')){sessionStorage.removeItem('ds-merged');csPush()}}catch(e){}});
+document.addEventListener('visibilitychange',()=>{if(!save.cid)return;if(document.hidden){clearTimeout(persist.ct);csPush(true)}else csPull()});
 addEventListener('pagehide',()=>{if(save.cid)csPush(true)});
-async function fullPage(){const w=window.open('about:blank','_blank');csId();$('tiltOk').disabled=true;$('tiltOk').textContent='...';const ok=await csPush();$('tiltOk').disabled=false;
+async function fullPage(){const w=window.open('about:blank','_blank');csId();$('tiltOk').disabled=true;$('tiltOk').textContent='...';let ok=false;for(let i=0;i<20&&!ok;i++){ok=await csPush();if(!ok)await new Promise(r=>setTimeout(r,250))}$('tiltOk').disabled=false;
  if(!ok){try{w&&w.close()}catch(e){}tiltDone('Couldn\'t copy your progress online right now. Check your connection and try again.');return}
  const url=location.href.split('#')[0]+'#cid='+save.cid+'&tilt=1';if(w&&!w.closed)w.location.href=url;else if(!window.open(url,'_blank')){tiltDone('Your browser blocked the new tab. Allow pop-ups for itch.io and try again.');return}
  tiltDone('The full-page version opened in a new tab. Your progress went with you, and it syncs back here when you return.')}
@@ -1049,7 +1063,7 @@ function loop(ts){
 
 /* ---------- screens ---------- */
 const OVS=['ovTilt','ovPts','ovMis','ovLb','ovName','ovMap','ovAdv','ovAch','ovDiff','ovTitle','ovPause','ovOver','ovShop','ovHost','ovJoin','ovMsg'];
-const ov=id=>{const nm=$('ovName');if(nm&&!nm.hidden&&id!=='ovName'&&!ov.manual&&typeof lbKeepDraft==='function')lbKeepDraft();OVS.forEach(o=>$(o).hidden=o!==id)};
+const ov=id=>{if(id==='ovShop'&&typeof csApply==='function'&&csApply.later){csApply.later();return}const nm=$('ovName');if(nm&&!nm.hidden&&id!=='ovName'&&!ov.manual&&typeof lbKeepDraft==='function')lbKeepDraft();OVS.forEach(o=>$(o).hidden=o!==id)};
 function resetWorld(){rescues=[];S.lanes=[];shots=[];eshots=[];parts=[];items=[];pops=[];coins=[];enemies=[];fxq=[];$('banner').hidden=true}
 
 /* ---------- daily challenge & boss rush ---------- */
