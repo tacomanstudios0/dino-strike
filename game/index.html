@@ -516,13 +516,16 @@ function tiltRecenter(){if(tiltG!=null)tiltZero=tiltG}
 function tiltAxis(){if(!TILT||tiltG==null||performance.now()-tiltSeen>1000)return 0;const t=tiltG-(tiltZero??tiltG),a=Math.abs(t);return a<3?0:Math.sign(t)*Math.min(1,(a-3)/15)}
 function tiltLabel(){for(const id of['tilt1','tilt2']){const b=$(id);b.innerHTML='TILT: <b>'+(TILT?'ON':'OFF')+'</b>';b.setAttribute('aria-pressed',String(TILT))}}
 function tiltSet(v){TILT=v;try{localStorage.setItem('ds-tilt',v?'1':'0')}catch(e){}tiltLabel()}
-function tiltOpen(){tiltBack=!$('ovPause').hidden?'ovPause':'ovTitle';$('tiltMsg').textContent=TILT_MSG;$('tiltOk').textContent='READY';$('tiltOk').disabled=false;$('tiltNo').hidden=false;$('tiltOk').dataset.done='';ov('ovTilt')}
+const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),inFrame=(()=>{try{return window.top!==window}catch(e){return true}})();
+function tiltDone(msg){$('tiltMsg').textContent=msg;$('tiltOk').textContent='OK';$('tiltOk').dataset.done='1';$('tiltOk').style.gridColumn='1/-1';$('tiltNo').hidden=true}
+function tiltOpen(){tiltBack=!$('ovPause').hidden?'ovPause':'ovTitle';$('tiltMsg').textContent=TILT_MSG;$('tiltOk').textContent='READY';$('tiltOk').disabled=false;$('tiltNo').hidden=false;$('tiltOk').dataset.done='';$('tiltOk').style.gridColumn='';ov('ovTilt');
+ if(isIOS&&inFrame)tiltDone('iPhones and iPads don\'t allow tilt controls for games played inside a website like itch.io, so tilt can\'t be turned on here.\n\nThe slider works great though! Tilt works on Android phones.')}
 $('tilt1').onclick=$('tilt2').onclick=()=>{if(TILT){tiltSet(false);return}tiltOpen()};
 $('tiltNo').onclick=()=>ov(tiltBack);
 $('tiltOk').onclick=async()=>{const b=$('tiltOk');if(b.dataset.done){ov(tiltBack);return}b.disabled=true;b.textContent='...';
  const ok=await tiltAsk();if(ok){const t0=performance.now();while(performance.now()-tiltSeen>500&&performance.now()-t0<1500)await new Promise(r=>setTimeout(r,100))}
  b.disabled=false;if(ok&&performance.now()-tiltSeen<600){tiltRecenter();tiltSet(true);ov(tiltBack);toast('Tilt controls on','Tilt your phone to run')}
- else{tiltSet(false);$('tiltMsg').textContent=ok?'This device or browser isn\'t sending tilt information, so tilt controls can\'t be used here. The slider still works!':'Motion access wasn\'t allowed, so tilt controls are off. You can try again any time.';b.textContent='OK';b.dataset.done='1';$('tiltNo').hidden=true}};
+ else{tiltSet(false);tiltDone(ok?'This device or browser isn\'t sending tilt information, so tilt controls can\'t be used here. The slider still works!':'Motion access wasn\'t allowed, so tilt controls are off. You can try again any time.')}};
 if(TILT){tiltListen();const g=()=>{tiltAsk();removeEventListener('pointerdown',g,true)};addEventListener('pointerdown',g,true)}
 tiltLabel();
 /* ---------- scoring help ---------- */
