@@ -528,6 +528,7 @@ $('tiltOk').onclick=async()=>{const b=$('tiltOk');if(b.dataset.done){ov(tiltBack
  else{tiltSet(false);tiltDone(ok?'This device or browser isn\'t sending tilt information, so tilt controls can\'t be used here. The slider still works!':'Motion access wasn\'t allowed, so tilt controls are off. You can try again any time.')}};
 if(TILT){tiltListen();const g=()=>{tiltAsk();removeEventListener('pointerdown',g,true)};addEventListener('pointerdown',g,true)}
 tiltLabel();
+if(!/Android/i.test(navigator.userAgent)){TILT=false;$('tilt1').hidden=true;$('tilt2').hidden=true}
 /* ---------- scoring help ---------- */
 const PTS=[['raptor','Raptor'],['ptero','Pterodactyl'],['dimorph','Dimorphodon'],['compy','Compy (swarm)'],['trike','Triceratops'],['boss','T-rex'],['ankylo','Ankylosaurus'],['eggE','Enemy egg']];
 function renderPts(){const img=t=>{const c=TYPES[t].spr[0];return `<img src="${VU(c)}" width="${Math.round((c.width+EX())*2)}" height="${Math.round((c.height+EX())*2)}" alt="">`};
