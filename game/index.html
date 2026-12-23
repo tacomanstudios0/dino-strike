@@ -133,6 +133,10 @@ h2{font-size:18px;font-weight:400;margin:0;color:var(--lava)}
 .prow.hd{background:none;border-color:transparent;color:#9fc3bd;font-size:8px;padding-block:0}.prow b{font-weight:400;text-align:right;color:#e9dfc7}.prow b.dv{color:#ffd23f}
 .prow img{image-rendering:pixelated;justify-self:center;max-width:36px;max-height:30px;object-fit:contain}
 .ptsinfo{width:100%;max-width:340px;text-align:left;font-size:9px;line-height:1.8;color:#d9ceb4;display:grid;gap:8px}.ptsinfo p{margin:0}.ptsinfo em{font-style:normal;color:#ffd23f}
+.setrow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+#ovTilt .phone{width:120px;height:96px}#ovTilt .phone g{transform-origin:60px 60px;animation:tiltdemo 2.4s ease-in-out infinite}
+@keyframes tiltdemo{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(14deg)}}
+#tiltMsg{max-width:300px;line-height:1.9}
 </style></head>
 <body>
 <div id="tap" hidden role="button" tabindex="0" aria-label="Tap to start"><h1>DINO<br>STRIKE</h1><img id="tapdino" alt="" width="64" height="60"><p>TAP TO START</p></div>
@@ -163,7 +167,7 @@ h2{font-size:18px;font-weight:400;margin:0;color:var(--lava)}
         <button class="cta green" id="bmis">MISSIONS</button>
         <button class="cta gold" id="blb">LEADERBOARD</button>
       </div>
-      <button class="gfx" id="gfx1" aria-label="Graphics quality">GRAPHICS: HIGH</button>
+      <div class="setrow"><button class="gfx" id="gfx1" aria-label="Graphics quality">GRAPHICS: HIGH</button><button class="gfx" id="tilt1" aria-label="Tilt controls">TILT: OFF</button></div>
       <p class="tip howto">Use the slider to run. Grab eggs for power-ups and coins for the shop. Up to 4 players.</p>
       <p class="tip" id="best"></p>
     </div>
@@ -202,7 +206,7 @@ h2{font-size:18px;font-weight:400;margin:0;color:var(--lava)}
     <div class="ov" id="ovPause" hidden>
       <h2>PAUSED</h2>
       <button class="cta" id="resume">RESUME</button>
-      <button class="gfx" id="gfx2" aria-label="Graphics quality">GRAPHICS: HIGH</button>
+      <div class="setrow"><button class="gfx" id="gfx2" aria-label="Graphics quality">GRAPHICS: HIGH</button><button class="gfx" id="tilt2" aria-label="Tilt controls">TILT: OFF</button></div>
       <button class="cta alt" id="quit">QUIT</button>
     </div>
     <div class="ov" id="ovShop" hidden>
@@ -217,6 +221,12 @@ h2{font-size:18px;font-weight:400;margin:0;color:var(--lava)}
       <div class="achscore"><b id="achScore">0</b><span id="achCount"></span></div>
       <div class="list" id="achList"></div>
       <button class="cta" id="achBack">BACK</button>
+    </div>
+    <div class="ov" id="ovTilt" hidden>
+      <h2>TILT CONTROLS</h2>
+      <svg class="phone" viewBox="0 0 120 96" aria-hidden="true"><g><rect x="38" y="8" width="44" height="80" rx="7" fill="#0f2f2c" stroke="#e9dfc7" stroke-width="3"/><rect x="44" y="17" width="32" height="58" rx="2" fill="#163f3a"/><path d="M54 56l6-7 6 7" stroke="#9bd84a" stroke-width="3" fill="none"/><circle cx="60" cy="81" r="2.5" fill="#e9dfc7"/></g><path d="M14 52l-8 0m0 0l5-5m-5 5l5 5M106 52l8 0m0 0l-5-5m5 5l-5 5" stroke="#ffd23f" stroke-width="3" stroke-linecap="round" fill="none"/></svg>
+      <p class="tip" id="tiltMsg"></p>
+      <div class="menu"><button class="cta alt" id="tiltNo">CANCEL</button><button class="cta" id="tiltOk">READY</button></div>
     </div>
     <div class="ov" id="ovPts" hidden>
       <h2>SCORING</h2>
@@ -496,6 +506,25 @@ function handleEv(k,v){
 }
 
 
+
+/* ---------- tilt controls ---------- */
+let TILT=false,tiltG=null,tiltZero=null,tiltSeen=0,tiltOn=false,tiltBack='ovTitle';try{TILT=localStorage.getItem('ds-tilt')==='1'}catch(e){}
+const TILT_MSG='Hold your phone the way you want to play, then tap READY.\n\nTilt left or right to run. Tilt further to run faster. The slider still works too.';
+function tiltListen(){if(tiltOn)return;tiltOn=true;addEventListener('deviceorientation',e=>{if(e.gamma==null)return;tiltG=e.gamma;tiltSeen=performance.now();if(tiltZero==null)tiltZero=tiltG})}
+async function tiltAsk(){try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted')return false}}catch(e){return false}tiltListen();return true}
+function tiltRecenter(){if(tiltG!=null)tiltZero=tiltG}
+function tiltAxis(){if(!TILT||tiltG==null||performance.now()-tiltSeen>1000)return 0;const t=tiltG-(tiltZero??tiltG),a=Math.abs(t);return a<3?0:Math.sign(t)*Math.min(1,(a-3)/15)}
+function tiltLabel(){for(const id of['tilt1','tilt2']){const b=$(id);b.innerHTML='TILT: <b>'+(TILT?'ON':'OFF')+'</b>';b.setAttribute('aria-pressed',String(TILT))}}
+function tiltSet(v){TILT=v;try{localStorage.setItem('ds-tilt',v?'1':'0')}catch(e){}tiltLabel()}
+function tiltOpen(){tiltBack=!$('ovPause').hidden?'ovPause':'ovTitle';$('tiltMsg').textContent=TILT_MSG;$('tiltOk').textContent='READY';$('tiltOk').disabled=false;$('tiltNo').hidden=false;$('tiltOk').dataset.done='';ov('ovTilt')}
+$('tilt1').onclick=$('tilt2').onclick=()=>{if(TILT){tiltSet(false);return}tiltOpen()};
+$('tiltNo').onclick=()=>ov(tiltBack);
+$('tiltOk').onclick=async()=>{const b=$('tiltOk');if(b.dataset.done){ov(tiltBack);return}b.disabled=true;b.textContent='...';
+ const ok=await tiltAsk();if(ok){const t0=performance.now();while(performance.now()-tiltSeen>500&&performance.now()-t0<1500)await new Promise(r=>setTimeout(r,100))}
+ b.disabled=false;if(ok&&performance.now()-tiltSeen<600){tiltRecenter();tiltSet(true);ov(tiltBack);toast('Tilt controls on','Tilt your phone to run')}
+ else{tiltSet(false);$('tiltMsg').textContent=ok?'This device or browser isn\'t sending tilt information, so tilt controls can\'t be used here. The slider still works!':'Motion access wasn\'t allowed, so tilt controls are off. You can try again any time.';b.textContent='OK';b.dataset.done='1';$('tiltNo').hidden=true}};
+if(TILT){tiltListen();const g=()=>{tiltAsk();removeEventListener('pointerdown',g,true)};addEventListener('pointerdown',g,true)}
+tiltLabel();
 /* ---------- scoring help ---------- */
 const PTS=[['raptor','Raptor'],['ptero','Pterodactyl'],['dimorph','Dimorphodon'],['compy','Compy (swarm)'],['trike','Triceratops'],['boss','T-rex'],['ankylo','Ankylosaurus'],['eggE','Enemy egg']];
 function renderPts(){const img=t=>{const c=TYPES[t].spr[0];return `<img src="${VU(c)}" width="${Math.round((c.width+EX())*2)}" height="${Math.round((c.height+EX())*2)}" alt="">`};
@@ -693,8 +722,8 @@ function killPlayer(p){
  burst(p.x,p.y,PCOL[p.id],28);burst(p.x,p.y,'#ff8a2b',22);boom(.7,.2);snd(320,.7,'sawtooth',.05,40);
 }
 function moveDino(d,dt,useKeys){
- if(useKeys){if(keys.l)d.tx=d.x-6;if(keys.r)d.tx=d.x+6;if(!keys.l&&!keys.r&&!drag&&keys.was)d.tx=d.x;keys.was=keys.l||keys.r}
- d.tx=clamp(d.tx,8,W-(d.dbl?22:8));if(S.ice){const mx=W-(d.dbl?22:8),idle=useKeys&&!keys.l&&!keys.r&&!drag&&pdrag==null;if(idle)d.tx=d.x;const gap=d.tx-d.x,want=!idle&&Math.abs(gap)>1.5?Math.sign(gap)*SPEED:0;d.vx=(d.vx||0)+(want-(d.vx||0))*Math.min(1,dt*(want?2.6:1.3));const ox=d.x;d.x=clamp(d.x+d.vx*dt,8,mx);if(d.x<=8||d.x>=mx)d.vx=0;const mv=Math.abs(d.x-ox);if(mv>.05)d.face=d.x>ox?1:-1;d.mv=mv>.05;return}
+ if(useKeys){if(keys.l)d.tx=d.x-6;if(keys.r)d.tx=d.x+6;if(!keys.l&&!keys.r&&!drag&&keys.was)d.tx=d.x;keys.was=keys.l||keys.r;d.tk=0;if(TILT&&pdrag==null&&!drag&&!keys.l&&!keys.r){const k=tiltAxis();if(k){d.tk=k;d.tx=d.x+k*SPEED*dt}else if(tiltG!=null&&performance.now()-tiltSeen<1000)d.tx=d.x}}
+ d.tx=clamp(d.tx,8,W-(d.dbl?22:8));if(S.ice){const mx=W-(d.dbl?22:8),idle=useKeys&&!keys.l&&!keys.r&&!drag&&pdrag==null&&!d.tk;if(idle)d.tx=d.x;const gap=d.tx-d.x,want=d.tk?d.tk*SPEED:!idle&&Math.abs(gap)>1.5?Math.sign(gap)*SPEED:0;d.vx=(d.vx||0)+(want-(d.vx||0))*Math.min(1,dt*(want?2.6:1.3));const ox=d.x;d.x=clamp(d.x+d.vx*dt,8,mx);if(d.x<=8||d.x>=mx)d.vx=0;const mv=Math.abs(d.x-ox);if(mv>.05)d.face=d.x>ox?1:-1;d.mv=mv>.05;return}
  const ox=d.x,dx=d.tx-d.x;d.x+=Math.sign(dx)*Math.min(Math.abs(dx),SPEED*dt);const mv=Math.abs(d.x-ox);if(mv>.05)d.face=d.x>ox?1:-1;d.mv=mv>.05;
 }
 
@@ -993,7 +1022,7 @@ function loop(ts){
 }
 
 /* ---------- screens ---------- */
-const OVS=['ovPts','ovMis','ovLb','ovName','ovMap','ovAdv','ovAch','ovDiff','ovTitle','ovPause','ovOver','ovShop','ovHost','ovJoin','ovMsg'];
+const OVS=['ovTilt','ovPts','ovMis','ovLb','ovName','ovMap','ovAdv','ovAch','ovDiff','ovTitle','ovPause','ovOver','ovShop','ovHost','ovJoin','ovMsg'];
 const ov=id=>{const nm=$('ovName');if(nm&&!nm.hidden&&id!=='ovName'&&!ov.manual&&typeof lbKeepDraft==='function')lbKeepDraft();OVS.forEach(o=>$(o).hidden=o!==id)};
 function resetWorld(){rescues=[];S.lanes=[];shots=[];eshots=[];parts=[];items=[];pops=[];coins=[];enemies=[];fxq=[];$('banner').hidden=true}
 
@@ -1010,7 +1039,7 @@ function startGame(ls){
  Object.assign(S,{mode:'play',paused:false,score:0,stage:1,runCoins:0,t:0,clear:0,shake:0,flash:0,cease:0,eid:0,mega:false,megaMax:0,next:D().extra,combo:0,comboT:0,bestCombo:0});S.hi=hiOf(S.diff);
  const n=1+(ls?ls.length:0);PL=[mkP(0,save.lv,n,save.cos),...(ls||[]).map((l,i)=>mkP(i+1,l.lv,n,l.cos))];
  S.deaths=0;S.wave=0;if(S.adv){S.stage=S.adv.L.survive?S.adv.L.st:LW(S.adv.L,0).st;S.advT=S.adv.L.survive||0}if(S.rush){S.rush.i=0;S.rush.t=0;S.rush.won=0;S.stage=RUSH[0]}S.ice=!!(S.adv&&S.adv.i>=15);
- resetWorld();buildStage();ov(null);setPz(false);
+ resetWorld();buildStage();ov(null);setPz(false);if(TILT)tiltRecenter();
  banner(S.adv?S.adv.L.name.toUpperCase()+'\n\n'+goalText(S.adv.L):S.rush?'BOSS RUSH\n'+D().name+'\n\nBOSS 1 OF 4\n'+TYPES[bossKind(S.stage)].boss:S.daily?'DAILY CHALLENGE\n'+dayName(S.daily)+'\n\nSTAGE 1':(n>1?n+' PLAYERS':'PLAYER 1')+'\n'+D().name+'\n\nSTAGE 1',2.4);
  if(n>1)evAll('coop');
  jingle([392,523,784],130);
